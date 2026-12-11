@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz-Millionär mit Freunden</title>
+<meta name="claude:search" content="Ein Quizspiel im Stil einer Millionen-Quizshow mit 10 Fragen und Gewinnleiter. Ein Quizmaster stellt Zeit pro Frage und eigene Fragen ein, Freunde spielen live auf ihren eigenen Geräten mit. Mit Countdown, 50:50-Joker und Rangliste, gestaltet wie eine Fernsehbühne in Mitternachtsblau und Gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: TV-Quizshow am Abend – spannend, festlich, klar
+   IDEA: die Studiobühne einer Millionen-Quizshow im Scheinwerferlicht
+   PICTURE: Goldmünze im Spotlight, im Spiel die sechseckigen Antwortfelder selbst
+   COLOUR+TYPE: Mitternachtsblau, Gold, Orange = eingeloggt, Grün = richtig; Barlow Condensed + Barlow
+   LAYOUT: Bühne mit Frage oben, Antworten 2×2, Gewinnleiter rechts; unter 760px gestapelt */
+:root{color-scheme:dark;--bg:#070b33;--panel:#101858;--line:#2c3ba3;--gold:#e8b83a;--ink:#f2f4ff;--mute:#aab2ea;--sel:#f39c12;--ok:#1fbf5f;--bad:#d94141}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a3bb8 0,#0f1660 40%,var(--bg) 78%) fixed var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px);border-bottom:1px solid #ffffff14}
+.bar b{font-family:"Barlow Condensed";font-size:20px;letter-spacing:.02em;color:var(--gold)}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:#ffffff12;color:var(--mute);white-space:nowrap}
+.pill.on{background:#1fbf5f26;color:#8ff0b4}
+</style>
+<header class="bar"><b>Quiz-Millionär</b><span class="pill" id="conn">Verbinde …</span></header>
+
+<style>
+.band{padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.hero{display:grid;place-items:center;text-align:center;gap:14px;padding-top:clamp(24px,6vw,64px)}
+.logo{width:min(220px,52vw);height:auto;filter:drop-shadow(0 12px 30px #0008)}
+.logo .ring{transform-origin:100px 100px;animation:spin 30s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero h1{font-size:clamp(38px,8vw,56px)}
+.hero p{margin:0;max-width:34em;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.big{min-height:52px;padding:10px 26px;border:2px solid var(--gold);border-radius:99px;background:linear-gradient(#f3cc5c,#c9941c);color:#2a1a00;font-weight:600;font-size:17px}
+.big.alt{background:transparent;color:var(--gold)}
+.big:disabled{opacity:.45;cursor:default}
+.small{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+.how{margin-top:8px;max-width:560px;text-align:left;background:#ffffff0a;border:1px solid #ffffff14;border-radius:14px;padding:14px 18px}
+.how ol{margin:6px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+</style>
+<main id="app"></main>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:#0c1450e6;border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.card h2{font-size:32px}.card h3{font-size:22px}
+label{display:grid;gap:6px;font-weight:500}
+input[type=text]{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#060a2c;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--gold);min-height:32px}
+.tog{display:flex;align-items:center;gap:10px}.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#ffffff0d}
+.qhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qhead h3{flex:1 1 auto}
+.qe{border:1px solid #ffffff1a;border-radius:12px;padding:4px 12px;background:#060a2c80}
+.qe summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:10px}
+.qe summary b{color:var(--gold);font-family:"Barlow Condensed";font-size:20px;width:1.4em}
+.qe summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qe[open]{padding-bottom:12px}.qe>input{margin:6px 0 10px}
+.ae{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ae input[type=radio]{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.ae span{color:var(--gold);font-weight:600;width:1em}
+.err{color:#ff9b9b;margin:0;min-height:1em}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:22px;align-items:start}
+.top{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-weight:500}
+.top b{color:var(--gold)}
+#secs{font-family:"Barlow Condensed";font-size:26px;color:var(--ink);white-space:nowrap}
+.timer{height:10px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:6px 0 18px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#ffe08a);transition:width .2s linear}
+.timer i.low{background:var(--bad)}
+.hex{--c:var(--line);clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%);background:var(--c);padding:2px}
+.hex>div{clip-path:inherit;background:linear-gradient(#18227a,#0a1048);padding:16px 7%}
+.qbox>div{text-align:center;padding:26px 7%}
+.qbox h2{font-size:clamp(22px,4vw,32px)}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.ans button{border:0;background:none;padding:0;text-align:left;font-size:17px;min-height:56px}
+.ans button>div{display:flex;gap:10px;align-items:center;height:100%}
+.ans button b{color:var(--gold)}
+.ans button:not(:disabled):hover{--c:var(--gold)}
+.ans button:disabled{cursor:default}
+.ans .sel{--c:var(--sel)}.ans .sel>div{background:linear-gradient(#f7b13d,#d27c06);color:#1d1200}.ans .sel b{color:#1d1200}
+.ans .ok{--c:#8ff0b4}.ans .ok>div{background:linear-gradient(#29d36d,#11893f);color:#fff}.ans .ok b{color:#fff}
+.ans .bad>div{background:linear-gradient(#e45656,#a11f1f)}
+.ans .gone{visibility:hidden}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin-top:20px;text-align:center}
+.msg{font-family:"Barlow Condensed";font-size:26px}
+.msg.ok{color:#8ff0b4}.msg.bad{color:#ff9b9b}
+aside{display:grid;gap:16px}
+.lad{list-style:none;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:#0a1048cc;display:grid;gap:2px}
+.lad li{display:flex;justify-content:space-between;padding:3px 10px;border-radius:99px;font-size:15px;color:var(--mute)}
+.lad li span:last-child{color:var(--gold);white-space:nowrap}
+.lad li.now{background:var(--sel);color:#1d1200;font-weight:600}.lad li.now span:last-child{color:#1d1200}
+.lad li.done span:last-child{opacity:.55}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl li{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;background:#ffffff0d;font-size:15px}
+.pl .st{font-size:13px;color:var(--mute);white-space:nowrap}
+.pl .st.y{color:var(--sel)}.pl .st.ok{color:#8ff0b4}.pl .st.bad{color:#ff9b9b}
+.rank{list-style:none;margin:0 auto;padding:0;display:grid;gap:10px;max-width:520px;width:100%}
+.rank li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-radius:14px;background:#ffffff0f;font-size:18px}
+.rank li:first-child{background:linear-gradient(#f3cc5c,#c9941c);color:#2a1a00;font-weight:600}
+.rank li b{font-family:"Barlow Condensed";font-size:24px;white-space:nowrap}
+@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}.lad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ans{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L='ABCD';
+const LAD=['100 €','500 €','1.000 €','4.000 €','8.000 €','16.000 €','32.000 €','125.000 €','500.000 €','1 Million €'];
+const money=s=>s>0?LAD[Math.min(s,10)-1]:'0 €';
+const SAMPLE=[
+ {q:'Was ist die Hauptstadt von Deutschland?',o:['Hamburg','Berlin','München','Köln'],c:1},
+ {q:'Wie viele Beine hat eine Spinne?',o:['6','10','8','12'],c:2},
+ {q:'Welche Farbe entsteht, wenn man Blau und Gelb mischt?',o:['Grün','Lila','Orange','Braun'],c:0},
+ {q:'Wie viele Kontinente gibt es (nach üblicher Zählung in Deutschland)?',o:['5','6','8','7'],c:3},
+ {q:'Welcher Planet ist der Sonne am nächsten?',o:['Venus','Merkur','Mars','Erde'],c:1},
+ {q:'Wer malte die Mona Lisa?',o:['Pablo Picasso','Vincent van Gogh','Leonardo da Vinci','Michelangelo'],c:2},
+ {q:'Welches ist das größte Säugetier der Erde?',o:['Blauwal','Afrikanischer Elefant','Giraffe','Pottwal'],c:0},
+ {q:'In welchem Jahr fiel die Berliner Mauer?',o:['1961','1985','1990','1989'],c:3},
+ {q:'Welches chemische Symbol hat Gold?',o:['Ag','Au','Go','Gd'],c:1},
+ {q:'Wie viele Knochen hat ein erwachsener Mensch ungefähr?',o:['150','306','206','412'],c:2}];
+const clone=x=>JSON.parse(JSON.stringify(x));
+let cfg={time:30,play:true,myName:'',qs:clone(SAMPLE)};
+try{const s=JSON.parse(localStorage.getItem('wwm-cfg'));if(s&&Array.isArray(s.qs)&&s.qs.length===10)cfg={...cfg,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem('wwm-cfg',JSON.stringify(cfg))}catch(e){}};
+
+let room=null,role=null,view='home',noPerm=false;
+let H=null; // Quizmaster-Spielstand
+let G={name:'',st:null,dl:0,choice:null,round:null,g:null,used:false};
+try{G.name=localStorage.getItem('wwm-name')||''}catch(e){}
+
+const myPeer=()=>room?(room.peers().find(p=>p.sameTab)||{}).peer:null;
+const round=()=>H.g+'-'+H.i;
+
+function players(){
+  const list=[];
+  if(cfg.play)list.push({id:'me',n:(cfg.myName||'Quizmaster').slice(0,20),a:H&&H.myA!=null?{r:round(),c:H.myA}:null,j:H&&H.myJ?round():null});
+  if(room)for(const p of room.peers()){
+    if(p.sameTab||p.kind!=='viewer')continue;
+    const pr=p.presence||{};
+    if(typeof pr.name!=='string'||!pr.name.trim())continue;
+    list.push({id:p.peer,n:pr.name.trim().slice(0,20),a:pr.a&&typeof pr.a==='object'?pr.a:null,j:pr.j});
+  }
+  return list;
+}
+
+function pub(){
+  const ps=players();
+  if(!H)return{ph:'lobby',ps:ps.map(p=>({id:p.id,n:p.n,s:0}))};
+  for(const p of ps)H.names[p.id]=p.n;
+  const r=round(),here={};for(const p of ps)here[p.id]=p;
+  const q=cfg.qs[Math.min(H.i,9)];
+  const list=Object.keys(H.names).map(id=>{const p=here[id],res=H.res[id];
+    return{id,n:H.names[id],s:H.sc[id]||0,a:!!(p&&p.a&&p.a.r===r),ch:H.ph!=='q'&&res?res.c:null,ok:H.ph!=='q'&&res?res.ok:null,away:!p}});
+  return{g:H.g,ph:H.ph,i:H.i,q:q.q,o:q.o,t:cfg.time,left:H.ph==='q'?Math.max(0,H.dl-Date.now()):0,c:H.ph==='q'?null:q.c,ps:list,f:H.f};
+}
+
+function send(){
+  if(!room||role!=='host'||noPerm)return;
+  if(H)H.last=Date.now();
+  room.emit('state',pub()).catch(e=>{if(e&&e.code==='not_permitted'){noPerm=true;const n=$('#hostnote');if(n)n.textContent='Nur wer diese Seite besitzt, kann ein Live-Spiel leiten. Du kannst trotzdem allein spielen.'}});
+}
+
+/* ---------- Ansichten ---------- */
+function homeV(){return`<section class="band hero">
+<svg class="logo" viewBox="0 0 200 200" aria-hidden="true"><defs>
+<radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e8b83a"/><stop offset="1" stop-color="#8a5f10"/></radialGradient>
+<radialGradient id="sp"><stop offset="0" stop-color="#6b82ff" stop-opacity=".6"/><stop offset="1" stop-color="#6b82ff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="100" cy="100" r="99" fill="url(#sp)"/>
+<circle class="ring" cx="100" cy="100" r="82" fill="none" stroke="#e8b83a" stroke-opacity=".55" stroke-width="3" stroke-dasharray="3 9"/>
+<circle cx="100" cy="104" r="62" fill="#0006"/>
+<circle cx="100" cy="100" r="62" fill="url(#cg)" stroke="#fff3c4" stroke-width="3"/>
+<circle cx="100" cy="100" r="50" fill="none" stroke="#8a5f10" stroke-width="2" stroke-opacity=".6"/>
+<text x="100" y="125" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="72" fill="#5a3c06">?</text></svg>
+<h1>Quiz-Millionär</h1>
+<p>10 Fragen, eine Gewinnleiter bis zur Million. Du stellst Zeit und Fragen ein, deine Freunde spielen live auf ihrem Handy mit.</p>
+<div class="row"><button class="big" data-act="host">Spiel leiten</button><button class="big alt" data-act="guest">Mitspielen</button></div>
+<div class="how"><b>So kommen deine Freunde rein</b><ol>
+<li>Teile diese Seite über „Teilen“ oben mit ihnen (sie brauchen ein Claude-Konto).</li>
+<li>Sie öffnen den Link, tippen auf „Mitspielen“ und geben ihren Namen ein.</li>
+<li>Du tippst auf „Spiel leiten“, siehst sie in der Liste und startest.</li></ol></div>
+</section>`}
+
+function setupV(){return`<section class="band"><div class="grid2">
+<div class="card"><h2>Spiel einstellen</h2>
+<label>Dein Name<input type="text" id="myName" maxlength="20" value="${esc(cfg.myName)}" placeholder="z. B. Max"></label>
+<label class="tog"><input type="checkbox" id="play" ${cfg.play?'checked':''}> Ich spiele selbst mit</label>
+<label>Zeit pro Frage: <b id="tv">${cfg.time} Sekunden</b><input type="range" id="time" min="10" max="120" step="5" value="${cfg.time}"></label>
+<h3>Mitspieler <span class="note" id="pc"></span></h3><ul class="plist" id="plist"></ul>
+<p class="note" id="hostnote">${noPerm?'Nur wer diese Seite besitzt, kann ein Live-Spiel leiten.':room?'Freunde, die auf „Mitspielen“ tippen, erscheinen hier.':'Live-Modus gerade nicht verfügbar – du kannst allein spielen.'}</p>
+<button class="big" data-act="start">Spiel starten</button><p class="err" id="err"></p>
+<button class="small" data-act="home">Zurück</button></div>
+<div class="card"><div class="qhead"><h3>Deine 10 Fragen</h3><button class="small" data-act="sample">Beispielfragen</button><button class="small" data-act="clear">Alle leeren</button></div>
+<p class="note">Tippe eine Frage an zum Bearbeiten. Der grüne Punkt markiert die richtige Antwort. Beispielfragen sind schon eingetragen.</p>
+${cfg.qs.map((q,i)=>`<details class="qe"${i===0?' open':''}><summary><b>${i+1}</b><span id="qs${i}">${esc(q.q)||'Neue Frage'}</span><span class="note" style="margin-left:auto">${LAD[i]}</span></summary>
+<input type="text" data-q="${i}" data-f="q" value="${esc(q.q)}" placeholder="Frage ${i+1}">
+${[0,1,2,3].map(k=>`<div class="ae"><input type="radio" name="c${i}" data-q="${i}" data-f="c" value="${k}"${q.c===k?' checked':''} aria-label="${L[k]} ist richtig"><span>${L[k]}</span><input type="text" data-q="${i}" data-f="o" data-k="${k}" value="${esc(q.o[k])}" placeholder="Antwort ${L[k]}"></div>`).join('')}
+</details>`).join('')}
+</div></div></section>`}
+
+function plistFill(){
+  const ul=$('#plist');if(!ul)return;
+  const ps=players();
+  $('#pc').textContent=ps.length?`(${ps.length})`:'';
+  ul.innerHTML=ps.length?ps.map(p=>`<li><span>${esc(p.n)}</span><span class="note">${p.id==='me'?'du':'bereit'}</span></li>`).join(''):'<li class="note">Noch niemand da</li>';
+}
+
+function stLabel(p,ph){
+  if(p.away)return['weg',''];
+  if(ph==='q')return p.a?['eingeloggt','y']:['überlegt …',''];
+  if(ph==='r'){if(p.ch==null)return['keine Antwort','bad'];return p.ok?[L[p.ch]+' · richtig','ok']:[L[p.ch]+' · falsch','bad']}
+  return['',''];
+}
+const plHTML=(s)=>s.ps.map(p=>{const[t,c]=stLabel(p,s.ph);return`<li><span>${esc(p.n)} <span class="note">· ${money(p.s)}</span></span><span class="st ${c}">${t}</span></li>`}).join('')||'<li class="note">Keine Mitspieler</li>';
+
+function gameV(s,me,myChoice,canAnswer,usedJ,ctl){
+  const i=Math.max(0,Math.min(9,+s.i||0)),rm=(s.f&&Array.isArray(s.f[me]))?s.f[me]:[];
+  const o=Array.isArray(s.o)?s.o:['','','',''];
+  const btn=k=>{let c='hex';
+    if(rm.includes(k)&&s.ph==='q')c+=' gone';
+    if(s.ph!=='q'&&k===s.c)c+=' ok';else if(myChoice===k)c+=s.ph==='q'?' sel':' sel bad';
+    const dis=!canAnswer||s.ph!=='q'||myChoice!=null||rm.includes(k);
+    return`<button class="${c}" data-ans="${k}"${dis?' disabled':''}><div><b>${L[k]}:</b><span>${esc(o[k])}</span></div></button>`};
+  return`<section class="band game"><div>
+<div class="top"><span>Frage <b>${i+1}</b> von 10 · um <b>${LAD[i]}</b></span><span id="secs"></span></div>
+<div class="timer"><i id="bar"${s.ph!=='q'?' style="width:0"':''}></i></div>
+<div class="hex qbox"><div><h2>${esc(s.q)}</h2></div></div>
+<div class="ans">${[0,1,2,3].map(btn).join('')}</div>
+<div class="ctl">${ctl}</div></div>
+<aside><ol class="lad">${LAD.map((m,k)=>`<li class="${k===i?'now':k<i?'done':''}"><span>${k+1}</span><span>${m}</span></li>`).reverse().join('')}</ol>
+<div><h3 style="font-size:22px;margin-bottom:8px">Spieler</h3><ul class="pl" id="pl">${plHTML(s)}</ul></div></aside></section>`;
+}
+
+function endV(s,isHost){
+  const ps=[...s.ps].sort((a,b)=>b.s-a.s);
+  return`<section class="band hero"><h1>Endstand</h1><p>${ps.length&&ps[0].s>0?esc(ps[0].n)+' gewinnt mit '+ps[0].s+' von 10 richtigen Antworten!':'Diesmal hat niemand gepunktet.'}</p>
+<ol class="rank">${ps.map((p,k)=>`<li><span>${k+1}. ${esc(p.n)} <span class="note">${p.s}/10</span></span><b>${money(p.s)}</b></li>`).join('')}</ol>
+${isHost?'<div class="row"><button class="big" data-act="again">Nochmal spielen</button><button class="big alt" data-act="edit">Fragen bearbeiten</button></div>':'<p class="note">Warte, bis der Quizmaster ein neues Spiel startet.</p>'}</section>`;
+}
+
+function myResult(s,me){const p=(s.ps||[]).find(x=>x.id===me);if(!p||s.ph!=='r')return'';
+  return p.ch==null?'<div class="msg bad">Zeit abgelaufen</div>':p.ok?'<div class="msg ok">Richtig!</div>':'<div class="msg bad">Leider falsch</div>'}
+
+function render(){
+  if(view==='home')app.innerHTML=homeV();
+  else if(view==='setup'){app.innerHTML=setupV();plistFill()}
+  else if(view==='host'){
+    const s=pub();
+    if(s.ph==='end'){app.innerHTML=endV(s,true);return}
+    let ctl='';
+    if(s.ph==='q'){
+      if(cfg.play&&!H.usedJ.me&&H.myA==null)ctl+='<button class="small" data-act="joker">Joker 50:50</button>';
+      ctl+='<button class="big" data-act="reveal">Jetzt auflösen</button>';
+    }else ctl=(cfg.play?myResult(s,'me'):'')+`<button class="big" data-act="next">${H.i>=9?'Zum Endstand':'Nächste Frage'}</button>`;
+    app.innerHTML=gameV(s,'me',cfg.play?H.myA:null,cfg.play,false,ctl);
+  }
+  else if(view==='gjoin')app.innerHTML=`<section class="band hero"><h1>Mitspielen</h1>
+<p>${room?'Gib deinen Namen ein. Sobald der Quizmaster startet, erscheint hier die erste Frage.':'Die Live-Verbindung ist gerade nicht verfügbar. Lade die Seite neu oder bitte den Quizmaster, sie mit dir zu teilen.'}</p>
+<div class="card" style="width:min(400px,100%)"><label>Dein Name<input type="text" id="gname" maxlength="20" value="${esc(G.name)}" placeholder="z. B. Lena"></label>
+<button class="big" data-act="join"${room?'':' disabled'}>Beitreten</button><button class="small" data-act="home">Zurück</button></div></section>`;
+  else if(view==='guest'){
+    const s=G.st,me=myPeer();
+    if(!s||s.ph==='lobby'){const ps=s&&Array.isArray(s.ps)?s.ps:[];
+      app.innerHTML=`<section class="band hero"><h1>Du bist dabei, ${esc(G.name)}!</h1><p>Warte, bis der Quizmaster das Spiel startet …</p>
+<div class="card" style="width:min(400px,100%)"><h3>Im Spiel</h3><ul class="plist">${ps.length?ps.map(p=>`<li><span>${esc(p.n)}</span><span class="note">${p.id===me?'du':''}</span></li>`).join(''):'<li class="note">Noch keine Verbindung zum Quizmaster</li>'}</ul></div></section>`;return}
+    if(s.ph==='end'){app.innerHTML=endV(s,false);return}
+    let ctl='';
+    if(s.ph==='q'){
+      if(!G.used&&G.choice==null)ctl+='<button class="small" data-act="gjoker">Joker 50:50</button>';
+      ctl+=G.choice!=null?`<span class="note">Antwort ${L[G.choice]} eingeloggt – warte auf die Auflösung</span>`:'<span class="note">Tippe deine Antwort an</span>';
+    }else ctl=myResult(s,me)+'<span class="note">Gleich geht es weiter …</span>';
+    app.innerHTML=gameV(s,me,G.choice,true,G.used,ctl);
+  }
+}
+
+/* ---------- Quizmaster-Logik ---------- */
+function startGame(){
+  const bad=cfg.qs.findIndex(q=>!q.q.trim()||q.o.some(a=>!String(a).trim()));
+  if(bad>=0){$('#err').textContent=`Frage ${bad+1} ist noch nicht vollständig ausgefüllt.`;return}
+  if(!players().length){$('#err').textContent='Noch keine Mitspieler – warte auf Freunde oder spiel selbst mit.';return}
+  H={g:Math.random().toString(36).slice(2,8),i:0,sc:{},names:{},res:{},f:{},usedJ:{},last:0};
+  view='host';beginQ();
+}
+function beginQ(){H.ph='q';H.res={};H.f={};H.myA=null;H.myJ=false;H.dl=Date.now()+cfg.time*1000;send();render();window.scrollTo(0,0)}
+function reveal(){
+  if(!H||H.ph!=='q')return;
+  const r=round(),c=cfg.qs[H.i].c;H.res={};
+  for(const p of players())if(p.a&&p.a.r===r&&[0,1,2,3].includes(p.a.c)){const ok=p.a.c===c;H.res[p.id]={c:p.a.c,ok};if(ok)H.sc[p.id]=(H.sc[p.id]||0)+1}
+  H.ph='r';send();render();
+}
+function next(){if(H.i>=9){H.ph='end';send();render()}else{H.i++;beginQ()}}
+function fifty(c){const w=[0,1,2,3].filter(k=>k!==c).sort(()=>Math.random()-.5);return w.slice(0,2)}
+function checkHost(now){
+  const r=round(),ps=players();let changed=false;
+  for(const p of ps)if(p.j===r&&!H.usedJ[p.id]){H.usedJ[p.id]=true;H.f[p.id]=fifty(cfg.qs[H.i].c);changed=true}
+  if(changed){send();if(H.myJ&&H.f.me)render()}
+  if(now>=H.dl)return reveal();
+  if(ps.length&&ps.every(p=>p.a&&p.a.r===r))return reveal();
+  if(now-H.last>2000)send();
+}
+
+/* ---------- Ereignisse ---------- */
+app.addEventListener('click',e=>{
+  const a=e.target.closest('[data-ans]');
+  if(a&&!a.disabled){const k=+a.dataset.ans;
+    if(view==='host'&&H&&H.ph==='q'&&H.myA==null){H.myA=k;render();checkHost(Date.now())}
+    else if(view==='guest'&&G.st&&G.st.ph==='q'&&G.choice==null&&room){G.choice=k;room.presence({a:{r:G.round,c:k}}).catch(()=>{});render()}
+    return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act;
+  if(act==='home'){view='home';role=null;render()}
+  else if(act==='host'){role='host';view='setup';render();send()}
+  else if(act==='guest'){role='guest';view='gjoin';render()}
+  else if(act==='join'){const n=$('#gname').value.trim().slice(0,20);if(!n){$('#gname').focus();return}
+    G.name=n;try{localStorage.setItem('wwm-name',n)}catch(e){}
+    room.presence({name:n,a:null,j:null}).catch(()=>{});view='guest';render()}
+  else if(act==='sample'){cfg.qs=clone(SAMPLE);save();render()}
+  else if(act==='clear'){cfg.qs=Array.from({length:10},()=>({q:'',o:['','','',''],c:0}));save();render()}
+  else if(act==='start')startGame();
+  else if(act==='reveal')reveal();
+  else if(act==='next')next();
+  else if(act==='joker'){H.myJ=true;checkHost(Date.now());render()}
+  else if(act==='gjoker'){if(room&&G.st){G.used=true;room.presence({j:G.round}).catch(()=>{});render()}}
+  else if(act==='again'){startGame()}
+  else if(act==='edit'){H=null;view='setup';render();send()}
+});
+app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='myName'){cfg.myName=t.value;save();plistFill();send()}
+  else if(t.id==='time'){cfg.time=+t.value;$('#tv').textContent=cfg.time+' Sekunden';save()}
+  else if(t.dataset.q!=null){const q=cfg.qs[+t.dataset.q];
+    if(t.dataset.f==='q'){q.q=t.value;$('#qs'+t.dataset.q).textContent=t.value||'Neue Frage'}
+    else if(t.dataset.f==='o')q.o[+t.dataset.k]=t.value;
+    else if(t.dataset.f==='c')q.c=+t.value;
+    save()}
+});
+app.addEventListener('change',e=>{if(e.target.id==='play'){cfg.play=e.target.checked;save();plistFill();send()}
+  else if(e.target.dataset.f==='c'){cfg.qs[+e.target.dataset.q].c=+e.target.value;save()}});
+
+setInterval(()=>{
+  const now=Date.now();let dl=null,T=cfg.time;
+  if(view==='host'&&H&&H.ph==='q'){dl=H.dl;checkHost(now)}
+  else if(view==='guest'&&G.st&&G.st.ph==='q'){dl=G.dl;T=+G.st.t||30}
+  if(dl&&(view==='host'?H.ph==='q':true)){const left=Math.max(0,dl-now),b=$('#bar'),s=$('#secs');
+    if(b){b.style.width=Math.min(100,left/(T*1000)*100)+'%';b.classList.toggle('low',left<5000)}
+    if(s)s.textContent=Math.ceil(left/1000)+' s'}
+},200);
+
+function status(c){const el=$('#conn');
+  if(!room){el.textContent='Offline-Modus';el.className='pill';return}
+  const n=room.peers().length;
+  el.textContent=room.connected()?`Live · ${n} ${n===1?'Gerät':'Geräte'} hier`:'Verbinde …';el.className='pill'+(room.connected()?' on':'')}
+
+function onState(m){
+  if(m.sameTab)return;const d=m.data;
+  if(!d||typeof d!=='object'||!Array.isArray(d.ps))return;
+  if(d.ph!=='lobby'){const r=d.g+'-'+d.i;
+    if(d.g!==G.g){G.g=d.g;G.used=false}
+    if(r!==G.round){G.round=r;G.choice=null}
+    if(d.ph==='q')G.dl=Date.now()+(+d.left||0)}
+  const prev=G.st;G.st=d;
+  if(view!=='guest')return;
+  if(prev&&prev.ph===d.ph&&prev.i===d.i&&prev.g===d.g&&d.ph==='q'){const pl=$('#pl');if(pl){pl.innerHTML=plHTML(d);return}}
+  render();
+}
+
+render();
+setTimeout(()=>{if(!room)status()},8000);
+(async()=>{try{
+  if(!window.claude||typeof claude.use!=='function'){status();return}
+  const r=await claude.use('room');if(!r){status();return}
+  room=r;
+  room.onConnection(()=>status(),()=>status());
+  room.on('state',onState);
+  room.onPeers(ch=>{status();
+    if(role==='host'){
+      if(view==='setup'){plistFill();send()}
+      else if(H&&H.ph==='q'){const pl=$('#pl');if(pl)pl.innerHTML=plHTML(pub())}
+      if(ch.joined.length&&view==='host')send()}
+    if(role==='guest'&&ch.joined.some(p=>p.sameTab)&&G.name&&view==='guest')room.presence({name:G.name}).catch(()=>{});
+  },()=>status());
+  if(view==='gjoin')render();
+  if(view==='setup')render();
+}catch(e){status()}})();
+}
+</script>
+</body></html>
